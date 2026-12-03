@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS work_external_ids (
 	work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
 	PRIMARY KEY (kind, provider, value)
 );
+CREATE INDEX IF NOT EXISTS work_external_ids_work ON work_external_ids (work_id);
 
 CREATE TABLE IF NOT EXISTS items (
 	id INTEGER PRIMARY KEY,
@@ -86,6 +87,7 @@ CREATE TABLE IF NOT EXISTS overrides (
 	item_id INTEGER NOT NULL UNIQUE REFERENCES items(id) ON DELETE CASCADE,
 	work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE
 );
+CREATE INDEX IF NOT EXISTS overrides_work ON overrides (work_id);
 
 CREATE TABLE IF NOT EXISTS work_availability (
 	work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,

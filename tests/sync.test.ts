@@ -86,6 +86,30 @@ describe('resync', () => {
 		expect(await findWork(db, 'Copper Valley')).toHaveLength(1);
 	});
 
+	it('writes nothing but the sync time when the source is unchanged', async () => {
+		const { db, alpha } = await twoSources();
+		const changes = async () => Number((await db.execute('SELECT total_changes() AS n')).rows[0].n);
+		const before = await changes();
+		await syncSource(db, alpha.id, alpha.adapter);
+		expect((await changes()) - before).toBe(1);
+	});
+
+	it('moves a retitled item to a new work and removes the old one', async () => {
+		const db = await memoryDb();
+		const { id, adapter } = await addMockSource(db, 'Alpha', 'alpha');
+		await syncSource(db, id, adapter);
+		const renamed: SourceAdapter = {
+			...adapter,
+			async *fetchItems(library) {
+				for await (const item of adapter.fetchItems(library))
+					yield item.title === 'Static Bloom' ? { ...item, title: 'Static Bloom Redux', externalIds: {} } : item;
+			}
+		};
+		await syncSource(db, id, renamed);
+		const titles = (await findWork(db, 'Static Bloom')).map((w) => w.title);
+		expect(titles).toEqual(['Static Bloom Redux']);
+	});
+
 	it('records the error and keeps existing data when a source fails', async () => {
 		const db = await memoryDb();
 		const { id, adapter } = await addMockSource(db, 'Alpha', 'alpha');

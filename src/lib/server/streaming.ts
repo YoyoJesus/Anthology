@@ -194,6 +194,10 @@ export async function fetchDetails(kind: 'movie' | 'tv', tmdbId: string, token: 
 	};
 }
 
+/** Works with an item outside streaming catalogues. Starts from sources so imported catalogues are never scanned. */
+const OWNED_WORKS = `SELECT i.work_id FROM items i WHERE i.library_id IN (
+	SELECT l.id FROM libraries l JOIN sources s ON s.id = l.source_id WHERE s.type != 'streaming')`;
+
 export interface RefreshOptions {
 	token: string;
 	region: string;
@@ -235,10 +239,8 @@ export async function refreshAvailability(db: DB, options: RefreshOptions): Prom
 	}>(
 		db,
 		`SELECT w.id, w.kind, w.title, w.year, w.external_ids_json, c.region, c.checked_at FROM works w
-		LEFT JOIN availability_checks c ON c.work_id = w.id WHERE w.kind IN ('movie', 'show') AND EXISTS (
-			SELECT 1 FROM items i JOIN libraries l ON l.id = i.library_id JOIN sources s ON s.id = l.source_id
-			WHERE i.work_id = w.id AND s.type != 'streaming'
-		)`
+		LEFT JOIN availability_checks c ON c.work_id = w.id
+		WHERE w.kind IN ('movie', 'show') AND w.id IN (${OWNED_WORKS})`
 	);
 
 	interface Job {
@@ -341,12 +343,10 @@ export async function refreshAvailability(db: DB, options: RefreshOptions): Prom
 	const incomplete = await all<{ id: number; kind: 'movie' | 'show'; external_ids_json: string; needs_poster: number }>(
 		db,
 		`SELECT w.id, w.kind, w.external_ids_json,
-			(w.canonical_poster IS NULL AND w.id NOT IN (SELECT work_id FROM work_posters)) AS needs_poster
-		FROM works w WHERE w.kind IN ('movie', 'show') AND EXISTS (
-			SELECT 1 FROM items i JOIN libraries l ON l.id = i.library_id JOIN sources s ON s.id = l.source_id
-			WHERE i.work_id = w.id AND s.type != 'streaming'
-		) AND (w.id NOT IN (SELECT work_id FROM work_ratings)
-			OR (w.canonical_poster IS NULL AND w.id NOT IN (SELECT work_id FROM work_posters)))`
+			(w.canonical_poster IS NULL AND NOT EXISTS (SELECT 1 FROM work_posters p WHERE p.work_id = w.id)) AS needs_poster
+		FROM works w WHERE w.kind IN ('movie', 'show') AND w.id IN (${OWNED_WORKS})
+		AND (NOT EXISTS (SELECT 1 FROM work_ratings r WHERE r.work_id = w.id)
+			OR (w.canonical_poster IS NULL AND NOT EXISTS (SELECT 1 FROM work_posters p WHERE p.work_id = w.id)))`
 	);
 	const getDetails = options.fetchDetails ?? fetchDetails;
 	const detailsWorker = async () => {

@@ -5,7 +5,9 @@ import { config } from '../config';
 import type { Library, RawItem, SourceAdapter, SourceConfig } from './types';
 
 const TMDB_API = 'https://api.themoviedb.org/3';
-const TMDB_IMAGES = 'https://image.tmdb.org/t/p/w342';
+const TMDB_IMAGES = 'https://image.tmdb.org/t/p';
+const IMAGE_WIDTHS = { poster: 'w342', backdrop: 'w1280' } as const;
+export type TmdbImageKind = keyof typeof IMAGE_WIDTHS;
 /** TMDB returns at most 500 pages (10,000 results) for one discover query. */
 const MAX_PAGES = 500;
 const CONCURRENCY = 12;
@@ -16,9 +18,13 @@ export const STREAMING_URL_PREFIX = 'streaming://';
 /** TMDB image paths look like "/abc123.jpg". Anything else is refused so the proxy cannot be pointed elsewhere. */
 export const TMDB_POSTER_PATH = /^\/[\w-]+\.(jpg|png)$/;
 
-export function fetchTmdbPoster(path: string, fetchFn: typeof fetch = globalThis.fetch): Promise<Response> {
+export function fetchTmdbPoster(
+	path: string,
+	fetchFn: typeof fetch = globalThis.fetch,
+	kind: TmdbImageKind = 'poster'
+): Promise<Response> {
 	if (!TMDB_POSTER_PATH.test(path)) return Promise.reject(new Error('Invalid poster reference'));
-	return fetchFn(`${TMDB_IMAGES}${path}`, { signal: AbortSignal.timeout(15_000) });
+	return fetchFn(`${TMDB_IMAGES}/${IMAGE_WIDTHS[kind]}${path}`, { signal: AbortSignal.timeout(15_000) });
 }
 
 export function serviceFromBaseUrl(baseUrl: string): StreamingServiceId | null {

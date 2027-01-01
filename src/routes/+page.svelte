@@ -1,13 +1,9 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import Poster from '#lib/components/Poster.svelte';
-	import SourceTag from '#lib/components/SourceTag.svelte';
-	import { servicesNotListed } from '#lib/service-links.ts';
+	import PosterCard from '#lib/components/PosterCard.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-
-	const serviceNames = $derived(new Map(data.streamingServices.map((service) => [service.id as string, service.name])));
 
 	const kinds = [
 		{ value: '', label: 'All' },
@@ -31,6 +27,10 @@
 				: 'Library'
 	);
 
+	const filtered = $derived(
+		Boolean(data.filters.genre || data.filters.rating || data.filters.source || data.filters.streaming)
+	);
+
 	function href(changes: Record<string, string | number>): string {
 		const params = new URLSearchParams();
 		const merged = { ...data.filters, page: '', ...changes };
@@ -42,84 +42,91 @@
 
 <svelte:head><title>{data.filters.q ? `${data.filters.q} · ` : ''}Anthology</title></svelte:head>
 
-<div class="flex flex-wrap items-end justify-between gap-4">
-	<div>
-		<h1 class="font-serif text-3xl tracking-tight">{heading}</h1>
-		<p class="mt-1 text-sm text-muted">{data.total} {data.total === 1 ? 'title' : 'titles'}</p>
-	</div>
+<div class="flex flex-wrap items-baseline gap-x-3">
+	<h1 class="font-serif text-3xl tracking-tight">{heading}</h1>
+	<p class="text-sm text-muted tabular-nums">
+		{data.total.toLocaleString()}
+		{data.total === 1 ? 'title' : 'titles'}
+	</p>
+</div>
 
-	<div class="flex flex-wrap items-center gap-3">
-		<nav class="flex rounded-md border border-line p-0.5 text-sm" aria-label="Media kind">
-			{#each kinds as kind (kind.value)}
-				<a
-					href={href({ kind: kind.value })}
-					class="rounded px-3 py-1.5 {data.filters.kind === kind.value
-						? 'bg-raised text-ink'
-						: 'text-muted hover:text-ink'}"
-					aria-current={data.filters.kind === kind.value ? 'true' : undefined}
-				>
-					{kind.label}
-				</a>
-			{/each}
-		</nav>
-		<form method="get" action="/" class="flex flex-wrap gap-3">
-			{#if data.filters.q}<input type="hidden" name="q" value={data.filters.q} />{/if}
-			{#if data.filters.by}<input type="hidden" name="by" value={data.filters.by} />{/if}
-			{#if data.filters.kind}<input type="hidden" name="kind" value={data.filters.kind} />{/if}
+<div class="mt-3 flex flex-wrap items-center justify-between gap-x-6 border-y border-line py-1">
+	<nav class="-ml-2 flex text-sm" aria-label="Media kind">
+		{#each kinds as kind (kind.value)}
+			<a
+				href={href({ kind: kind.value })}
+				class="px-2 py-1.5 {data.filters.kind === kind.value ? 'font-medium text-ink' : 'text-muted hover:text-ink'}"
+				aria-current={data.filters.kind === kind.value ? 'true' : undefined}
+			>
+				{kind.label}
+			</a>
+		{/each}
+	</nav>
+	<form method="get" action="/" class="-ml-1 flex flex-wrap items-center gap-x-3">
+		{#if data.filters.q}<input type="hidden" name="q" value={data.filters.q} />{/if}
+		{#if data.filters.by}<input type="hidden" name="by" value={data.filters.by} />{/if}
+		{#if data.filters.kind}<input type="hidden" name="kind" value={data.filters.kind} />{/if}
+		<label>
+			<span class="sr-only">Sort</span>
+			<select name="sort" class="filter {data.filters.sort ? 'filter-on' : ''}" onchange={submit}>
+				<option value="" selected={data.filters.sort === ''}>Top rated</option>
+				<option value="newest" selected={data.filters.sort === 'newest'}>Newest</option>
+				<option value="title" selected={data.filters.sort === 'title'}>Title</option>
+			</select>
+		</label>
+		<label>
+			<span class="sr-only">Genre</span>
+			<select name="genre" class="filter {data.filters.genre ? 'filter-on' : ''}" onchange={submit}>
+				<option value="" selected={data.filters.genre === ''}>All genres</option>
+				{#each data.genres as genre (genre.id)}
+					<option value={genre.id} selected={data.filters.genre === genre.id}>{genre.name}</option>
+				{/each}
+			</select>
+		</label>
+		<label>
+			<span class="sr-only">Minimum rating</span>
+			<select name="rating" class="filter {data.filters.rating ? 'filter-on' : ''}" onchange={submit}>
+				<option value="" selected={data.filters.rating === ''}>Any rating</option>
+				{#each data.ratings as rating (rating)}
+					<option value={rating} selected={data.filters.rating === rating}>{rating}+ rated</option>
+				{/each}
+			</select>
+		</label>
+		{#if data.sources.length > 1}
 			<label>
-				<span class="sr-only">Sort</span>
-				<select name="sort" onchange={submit}>
-					<option value="" selected={data.filters.sort === ''}>Top rated</option>
-					<option value="newest" selected={data.filters.sort === 'newest'}>Newest</option>
-					<option value="title" selected={data.filters.sort === 'title'}>Title</option>
-				</select>
-			</label>
-			<label>
-				<span class="sr-only">Genre</span>
-				<select name="genre" onchange={submit}>
-					<option value="" selected={data.filters.genre === ''}>All genres</option>
-					{#each data.genres as genre (genre.id)}
-						<option value={genre.id} selected={data.filters.genre === genre.id}>{genre.name}</option>
+				<span class="sr-only">Source</span>
+				<select name="source" class="filter {data.filters.source ? 'filter-on' : ''}" onchange={submit}>
+					<option value="" selected={data.filters.source === ''}>All sources</option>
+					{#each data.sources as source (source.id)}
+						<option value={source.id} selected={data.filters.source === source.id}>{source.name}</option>
 					{/each}
 				</select>
 			</label>
+		{:else if data.filters.source}
+			<input type="hidden" name="source" value={data.filters.source} />
+		{/if}
+		{#if data.streamingServices.length}
 			<label>
-				<span class="sr-only">Minimum rating</span>
-				<select name="rating" onchange={submit}>
-					<option value="" selected={data.filters.rating === ''}>Any rating</option>
-					{#each data.ratings as rating (rating)}
-						<option value={rating} selected={data.filters.rating === rating}>{rating}+ rated</option>
+				<span class="sr-only">Streaming</span>
+				<select name="streaming" class="filter {data.filters.streaming ? 'filter-on' : ''}" onchange={submit}>
+					<option value="" selected={data.filters.streaming === ''}>Any availability</option>
+					<option value="any" selected={data.filters.streaming === 'any'}>On my services</option>
+					{#each data.streamingServices as service (service.id)}
+						<option value={service.id} selected={data.filters.streaming === service.id}>On {service.name}</option>
 					{/each}
 				</select>
 			</label>
-			{#if data.sources.length > 1}
-				<label>
-					<span class="sr-only">Source</span>
-					<select name="source" onchange={submit}>
-						<option value="" selected={data.filters.source === ''}>All sources</option>
-						{#each data.sources as source (source.id)}
-							<option value={source.id} selected={data.filters.source === source.id}>{source.name}</option>
-						{/each}
-					</select>
-				</label>
-			{:else if data.filters.source}
-				<input type="hidden" name="source" value={data.filters.source} />
-			{/if}
-			{#if data.streamingServices.length}
-				<label>
-					<span class="sr-only">Streaming</span>
-					<select name="streaming" onchange={submit}>
-						<option value="" selected={data.filters.streaming === ''}>Any availability</option>
-						<option value="any" selected={data.filters.streaming === 'any'}>On my services</option>
-						{#each data.streamingServices as service (service.id)}
-							<option value={service.id} selected={data.filters.streaming === service.id}>On {service.name}</option>
-						{/each}
-					</select>
-				</label>
-			{/if}
-			<noscript><button class="btn">Apply</button></noscript>
-		</form>
-	</div>
+		{/if}
+		{#if filtered}
+			<a
+				href={href({ genre: '', rating: '', source: '', streaming: '' })}
+				class="px-1 py-1.5 text-sm text-ink underline decoration-line underline-offset-4 hover:decoration-accent"
+			>
+				Clear filters
+			</a>
+		{/if}
+		<noscript><button class="btn">Apply</button></noscript>
+	</form>
 </div>
 
 {#if data.personError}
@@ -129,31 +136,9 @@
 {/if}
 
 {#if data.works.length}
-	<ul class="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+	<ul class="mt-5 grid grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-5 sm:gap-x-3 sm:gap-y-4 lg:grid-cols-8">
 		{#each data.works as work (work.id)}
-			{@const extra = servicesNotListed(work.streaming, work.sources)}
-			<li>
-				<a href="/works/{work.id}" class="group block">
-					<Poster src={work.posterUrl} title={work.title} class="ring-accent transition group-hover:ring-2" />
-					<p class="mt-2 truncate text-sm font-medium" title={work.title}>{work.title}</p>
-					<p class="flex items-center gap-1 text-xs text-faint">
-						{#if work.rating}
-							<Icon name="star" class="size-3 text-accent" /><span class="text-muted">{work.rating.toFixed(1)}</span> ·
-						{/if}
-						{work.year ?? 'Unknown year'} · {work.kind === 'show' ? 'Show' : 'Movie'}
-					</p>
-					<div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
-						{#each work.sources as source (source.sourceId)}
-							<SourceTag name={source.sourceName} type={source.sourceType} />
-						{/each}
-					</div>
-					{#if extra.length}
-						<p class="mt-0.5 truncate text-xs text-faint">
-							{extra.map((id) => serviceNames.get(id) ?? id).join(' · ')}
-						</p>
-					{/if}
-				</a>
-			</li>
+			<li><PosterCard {work} /></li>
 		{/each}
 	</ul>
 

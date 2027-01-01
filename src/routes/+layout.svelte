@@ -67,13 +67,18 @@
 
 {#if data.authenticated}
 	<header class="border-b border-line">
-		<div class="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3 sm:gap-4 sm:px-6">
+		<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:flex-nowrap sm:gap-4 sm:px-6">
 			<a href="/" class="font-serif text-xl tracking-tight">Anthology</a>
-			<form action="/" method="get" class="ml-auto flex w-full max-w-sm min-w-0 items-center sm:ml-6" role="search">
+			<form
+				action="/"
+				method="get"
+				class="order-last flex w-full min-w-0 items-center sm:order-none sm:ml-6 sm:max-w-sm"
+				role="search"
+			>
 				{#each keptFilters as [key, value] (key)}<input type="hidden" name={key} {value} />{/each}
 				<label>
 					<span class="sr-only">Search by</span>
-					<select name="by" class="mr-2 text-sm" value={searchBy} onchange={searchSoon}>
+					<select name="by" class="mr-2 text-base sm:text-sm" value={searchBy} onchange={searchSoon}>
 						<option value="">Titles</option>
 						<option value="actor">Actors</option>
 						<option value="director">Directors</option>
@@ -91,11 +96,11 @@
 						onblur={() => (focused = false)}
 						autocomplete="off"
 						placeholder="Search"
-						class="w-full pl-9"
+						class="w-full pl-9 text-base sm:text-sm"
 					/>
 				</label>
 			</form>
-			<nav class="flex items-center sm:gap-1">
+			<nav class="ml-auto flex items-center sm:ml-0 sm:gap-1">
 				<a href="/scan" class="btn btn-quiet {onScan ? 'text-ink' : ''}" aria-current={onScan ? 'page' : undefined}>
 					<Icon name="scan-barcode" />
 					<span class="sr-only lg:not-sr-only">Scan</span>

@@ -4,10 +4,11 @@ import { loadPoster } from '#lib/server/posters.ts';
 import type { RequestHandler } from './$types';
 
 /** TMDB artwork for titles without their own, proxied so the browser only talks to this app. */
-export const GET: RequestHandler = async ({ params }) => {
+export const GET: RequestHandler = async ({ params, url }) => {
+	const kind = url.searchParams.get('size') === 'backdrop' ? 'backdrop' : 'poster';
 	let poster: Awaited<ReturnType<typeof loadPoster>>;
 	try {
-		poster = await loadPoster({ fetchPoster: (path) => fetchTmdbPoster(path) }, `/${params.file}`);
+		poster = await loadPoster({ fetchPoster: (path) => fetchTmdbPoster(path, undefined, kind) }, `/${params.file}`);
 	} catch {
 		error(404);
 	}

@@ -79,7 +79,10 @@ export interface CastMember {
 }
 
 export interface TitleInfo {
+	tagline: string | null;
 	overview: string | null;
+	/** TMDB image path, served through /posters/tmdb with size=backdrop. */
+	backdrop: string | null;
 	runtime: number | null;
 	cast: CastMember[];
 	directors: string[];
@@ -87,7 +90,7 @@ export interface TitleInfo {
 
 const CAST_SIZE = 12;
 
-/** Summary, runtime, top-billed cast and directors (or creators, for shows). */
+/** Tagline, summary, backdrop, runtime, top-billed cast and directors (or creators, for shows). */
 export async function fetchTitleInfo(
 	kind: 'movie' | 'tv',
 	tmdbId: string,
@@ -95,7 +98,9 @@ export async function fetchTitleInfo(
 	fetchFn: typeof fetch = globalThis.fetch
 ): Promise<TitleInfo> {
 	const body = await tmdbGet<{
+		tagline?: string;
 		overview?: string;
+		backdrop_path?: string | null;
 		runtime?: number;
 		episode_run_time?: number[];
 		created_by?: { name: string }[];
@@ -110,7 +115,9 @@ export async function fetchTitleInfo(
 			? (body.created_by ?? []).map((c) => c.name)
 			: (body.credits?.crew ?? []).filter((c) => c.job === 'Director').map((c) => c.name);
 	return {
+		tagline: body.tagline?.trim() || null,
 		overview: body.overview?.trim() || null,
+		backdrop: body.backdrop_path && TMDB_POSTER_PATH.test(body.backdrop_path) ? body.backdrop_path : null,
 		runtime: body.runtime || body.episode_run_time?.[0] || null,
 		cast: cast
 			.filter((c, i) => cast.findIndex((other) => other.name === c.name) === i)

@@ -9,7 +9,7 @@
 	--color-line: #2e2c29;
 	--color-ink: #f2eee6;
 	--color-muted: #a29d93;
-	--color-faint: #6f6a62;
+	--color-faint: #8c867c;
 	--color-accent: #d9a54a;
 	--color-accent-ink: #1a1408;
 	--color-danger: #e0715c;
@@ -51,6 +51,16 @@
 	}
 	.btn-quiet {
 		@apply border-transparent px-2 text-muted hover:border-transparent hover:text-ink;
+	}
+	/* Filters read as plain text until they narrow the library. */
+	.filter {
+		@apply field-sizing-content cursor-pointer rounded-sm border-transparent bg-transparent px-1 py-1.5 text-muted hover:text-ink;
+	}
+	.filter option {
+		@apply bg-raised text-ink;
+	}
+	.filter-on {
+		@apply text-accent hover:text-accent;
 	}
 	.label {
 		@apply text-xs font-medium tracking-wide text-muted uppercase;

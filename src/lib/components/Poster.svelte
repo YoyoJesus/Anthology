@@ -3,7 +3,7 @@
 	let failed = $state(false);
 </script>
 
-<div class="relative aspect-[2/3] overflow-hidden rounded-sm bg-raised {className}">
+<div class="relative aspect-[2/3] overflow-hidden rounded-sm bg-raised inset-ring inset-ring-ink/10 {className}">
 	{#if src && !failed}
 		<img {src} alt="" loading="lazy" class="size-full object-cover" onerror={() => (failed = true)} />
 	{:else}

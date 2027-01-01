@@ -66,13 +66,13 @@
 </svelte:head>
 
 {#if data.authenticated}
-	<header class="border-b border-line">
+	<header>
 		<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:flex-nowrap sm:gap-4 sm:px-6">
-			<a href="/" class="font-serif text-xl tracking-tight">Anthology</a>
+			<a href="/" class="font-serif text-2xl tracking-tight">Anthology</a>
 			<form
 				action="/"
 				method="get"
-				class="order-last flex w-full min-w-0 items-center sm:order-none sm:ml-6 sm:max-w-sm"
+				class="order-last flex w-full min-w-0 items-center sm:order-none sm:ml-auto sm:max-w-sm"
 				role="search"
 			>
 				{#each keptFilters as [key, value] (key)}<input type="hidden" name={key} {value} />{/each}
@@ -124,6 +124,6 @@
 	</header>
 {/if}
 
-<main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+<main class="mx-auto max-w-7xl px-4 pt-3 pb-12 sm:px-6">
 	{@render children()}
 </main>

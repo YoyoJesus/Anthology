@@ -110,6 +110,31 @@ describe('resync', () => {
 		expect(titles).toEqual(['Static Bloom Redux']);
 	});
 
+	it('syncs a first import with tens of thousands of titles', async () => {
+		const db = await memoryDb();
+		const { id, adapter } = await addMockSource(db, 'Alpha', 'alpha');
+		const size = 50_000;
+		const large: SourceAdapter = {
+			...adapter,
+			listLibraries: async () => [{ remoteId: 'movies', name: 'Movies', kind: 'movie' }],
+			async *fetchItems() {
+				for (let i = 0; i < size; i++)
+					yield {
+						remoteId: String(i),
+						title: `Synthetic Title ${i}`,
+						year: 2000,
+						kind: 'movie',
+						externalIds: { tmdb: String(i) },
+						posterRef: null,
+						addedAt: null,
+						updatedAt: null
+					};
+			}
+		};
+		expect((await syncSource(db, id, large)).items).toBe(size);
+		expect((await browseWorks(db, {})).total).toBe(size);
+	}, 60_000);
+
 	it('records the error and keeps existing data when a source fails', async () => {
 		const db = await memoryDb();
 		const { id, adapter } = await addMockSource(db, 'Alpha', 'alpha');

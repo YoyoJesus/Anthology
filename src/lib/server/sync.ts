@@ -288,7 +288,7 @@ export async function syncSource(db: DB, sourceId: number, adapter: SourceAdapte
 			}
 		}
 
-		const statements: InStatement[] = [];
+		let statements: InStatement[] = [];
 		/** Works that may have lost their last item. */
 		const candidates = new Set<number>();
 		/** Works whose canonical poster may have changed. */
@@ -327,7 +327,8 @@ export async function syncSource(db: DB, sourceId: number, adapter: SourceAdapte
 						genres: raw.genres ?? []
 					});
 			}
-			statements.push(...index.statements, ...upserts, ...metadataStatements(metadata));
+			// Not push(...): each spread argument uses stack, and a large catalogue overflows it.
+			statements = [...index.statements, ...upserts, ...metadataStatements(metadata)];
 			created = index.created;
 		}
 

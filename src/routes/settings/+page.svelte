@@ -150,7 +150,7 @@
 					<div class="flex flex-wrap items-center gap-2">
 						<form method="post" action="?/sync" use:enhance={track(`sync-${source.id}`)}>
 							<input type="hidden" name="id" value={source.id} />
-							<button class="btn btn-primary" disabled={busy !== null || source.syncing}>
+							<button class="btn" disabled={busy !== null || source.syncing}>
 								<Icon
 									name="refresh-cw"
 									class="size-4 {busy === `sync-${source.id}` ? 'animate-spin motion-reduce:animate-none' : ''}"
